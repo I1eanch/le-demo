@@ -1,0 +1,10 @@
+[
+  {
+    "key": "DEMO-1",
+    "summary": "Fix add() returning subtraction result",
+    "description": "The add() function in demo-app/src/calculator.ts returns a - b instead of a + b. Acceptance criterion: npm test passes and add(2,3) === 5.",
+    "acceptance_criterion": "a + b",
+    "status": "To Do",
+    "labels": ["loop-demo"]
+  }
+]

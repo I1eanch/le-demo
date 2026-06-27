@@ -1,0 +1,13 @@
+# Environment variables (contains secrets)
+.env
+
+# Generated at runtime by scripts/loop-demo.sh
+.omp/mcp.json
+
+# Worktree remnants
+le-demo-2-wt-*/
+
+# Node
+node_modules/
+dist/
+state/
