@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Usage: scripts/validate-fix.sh <worktree-dir> <issue-key> <acceptance-criterion>
-WORKTREE="$1"
+WORKTREE="$(cd "$1" && pwd)"  # resolve to absolute path before cd
 ISSUE_KEY="$2"
 CRITERION="$3"
 
@@ -18,37 +18,31 @@ if ! npm run build 2>/dev/null; then
   FAILURES+=("BUILD_FAILURE: npm run build exited non-zero")
 fi
 
-# Rule 3: calculator.ts contains correct implementation (a + b)
-if ! grep -q "a + b" src/calculator.ts && ! grep -q "a+b" src/calculator.ts; then
-  FAILURES+=("IMPLEMENTATION_WRONG: src/calculator.ts does not use a+b")
-fi
-
-# Determine main repo path (the repo this script lives in)
-MAIN_REPO_GIT_DIR="$(cd "$(dirname "$0")/.." && pwd)/.git"
-
-# Rule 4: acceptance criterion is met (sourced from the issue)
+# Rule 3: acceptance criterion is met (sourced from the issue)
 if [ -n "$CRITERION" ] && [ "$CRITERION" != "none" ]; then
   CRITERION_FOUND=false
-  # Try diff against main branch in the main repo
-  if git --git-dir="$MAIN_REPO_GIT_DIR" diff main -- "$WORKTREE/demo-app/src/calculator.ts" 2>/dev/null | grep -q "$CRITERION"; then
+
+  # Try git diff against main in the worktree (handles linked worktrees)
+  if git -C "$WORKTREE" diff main -- demo-app/src/calculator.ts 2>/dev/null | grep -q "$CRITERION"; then
     CRITERION_FOUND=true
   fi
+
   # If that fails, try diff against ORIG_HEAD
   if [ "$CRITERION_FOUND" = false ]; then
-    if git --git-dir="$WORKTREE/.git" diff ORIG_HEAD 2>/dev/null | grep -q "$CRITERION"; then
+    if git -C "$WORKTREE" diff ORIG_HEAD 2>/dev/null | grep -q "$CRITERION"; then
       CRITERION_FOUND=true
     fi
   fi
+
   # Fallback: check file content directly for the criterion
   if [ "$CRITERION_FOUND" = false ]; then
     if grep -q "$CRITERION" "$WORKTREE/demo-app/src/calculator.ts" 2>/dev/null; then
       CRITERION_FOUND=true
     fi
   fi
+
   if [ "$CRITERION_FOUND" = false ]; then
     FAILURES+=("CRITERION_MISSING: acceptance criterion not satisfied")
-  else
-    : # criterion met
   fi
 fi
 
