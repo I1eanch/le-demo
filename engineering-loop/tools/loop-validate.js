@@ -1,15 +1,14 @@
-import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
+const { createHash } = require('node:crypto');
+const { join } = require('node:path');
+const { readFile, writeFile } = require('node:fs/promises');
 
-export default (pi) => ({
+module.exports = (pi) => ({
   name: 'loop_validate',
   label: 'Loop Validate',
   description: 'Runs the trusted validator for one engineering-loop run token.',
   parameters: pi.zod.object({ runToken: pi.zod.string().regex(/^[a-f0-9]{36}$/) }),
   async execute(_toolCallId, { runToken }, _onUpdate, _ctx, signal) {
-    const cli = fileURLToPath(new URL('../skills/engineering-loop/bin/loopctl.mjs', import.meta.url));
+    const cli = join(__dirname, '..', 'skills', 'engineering-loop', 'bin', 'loopctl.mjs');
     const result = await pi.exec('node', [cli, 'validate', '--repo', pi.cwd, '--token', runToken], { cwd: pi.cwd, signal });
     const passed = result.code === 0 && /VALIDATION_RESULT: PASS/.test(result.stdout);
     let candidateCommit;

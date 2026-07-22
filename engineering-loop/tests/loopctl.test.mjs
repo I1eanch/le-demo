@@ -115,6 +115,18 @@ test('schema fixture retains a versioned config contract', () => {
   assert.equal(schema.properties.finalAction.const, 'report');
 });
 
+test('custom validation tool loads from a discovered JavaScript module', async () => {
+  const { default: factory } = await import('../tools/loop-validate.js');
+  const tool = factory({
+    zod: {
+      object: (shape) => shape,
+      string: () => ({ regex: () => ({}) }),
+    },
+  });
+  assert.equal(tool.name, 'loop_validate');
+  assert.equal(typeof tool.execute, 'function');
+});
+
 test('completes a clean candidate lifecycle and preserves its branch', () => {
   const repo = createRepo();
   try {

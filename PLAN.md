@@ -77,7 +77,7 @@ Runtime-state хранится в игнорируемом `.omp/runtime/enginee
 - `engineering-loop/skills/engineering-loop/SKILL.md` — общий orchestrator.
 - `engineering-loop/skills/engineering-loop/bin/loopctl.mjs` — детерминированные config/task checks, trusted snapshot, worktree lifecycle, candidate commit verification и finalize.
 - `engineering-loop/agents/loop-maker.md` — общая роль Maker с `model: \"@task\"`.
-- `engineering-loop/tools/loop-validate.mjs` — custom tool с обязательным opaque `runToken`, привязанный к repo-local runtime state.
+- `engineering-loop/tools/loop-validate.js` — custom tool с обязательным opaque `runToken`, привязанный к repo-local runtime state; `.js` требуется текущим OMP filesystem discovery.
 - `engineering-loop/agents/loop-checker.md` — общая verification-only (`tools: read,loop_validate`) роль Checker с `model: \"@smol\"`.
 - `engineering-loop/schemas/engineering-loop.schema.json` — контракт адаптера.
 - `engineering-loop/tests/loopctl.test.mjs` — изолированные `node:test` сценарии init/PASS/FAIL/tamper/dirty/interruption.

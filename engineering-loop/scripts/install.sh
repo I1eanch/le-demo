@@ -7,6 +7,7 @@ FORCE=false
 [ "${1:-}" = "--force" ] && FORCE=true
 VERSION="$(cat "$PACKAGE_DIR/VERSION")"
 MARKER="$TARGET/engineering-loop.version"
+PREVIOUS_VERSION="$(cat "$MARKER" 2>/dev/null || true)"
 
 if [ -f "$MARKER" ] && [ "$(cat "$MARKER")" = "$VERSION" ]; then
   echo "engineering-loop $VERSION already installed"
@@ -28,8 +29,11 @@ install_file() {
 
 install_file "$PACKAGE_DIR/skills/engineering-loop/SKILL.md" "$TARGET/skills/engineering-loop/SKILL.md"
 install_file "$PACKAGE_DIR/skills/engineering-loop/bin/loopctl.mjs" "$TARGET/skills/engineering-loop/bin/loopctl.mjs"
-install_file "$PACKAGE_DIR/tools/loop-validate.mjs" "$TARGET/tools/loop-validate.mjs"
+install_file "$PACKAGE_DIR/tools/loop-validate.js" "$TARGET/tools/loop-validate.js"
 install_file "$PACKAGE_DIR/agents/loop-maker.md" "$TARGET/agents/loop-maker.md"
 install_file "$PACKAGE_DIR/agents/loop-checker.md" "$TARGET/agents/loop-checker.md"
+if [[ "$PREVIOUS_VERSION" == 0.1.* ]]; then
+  rm -f "$TARGET/tools/loop-validate.mjs"
+fi
 printf '%s\n' "$VERSION" > "$MARKER"
 echo "Installed engineering-loop $VERSION"
