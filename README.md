@@ -1,109 +1,82 @@
-# Loop Engineering Demo
+# Engineering Loop Demo
 
-A runnable demo of Addy Osmani's loop-engineering model, with my own changes/additions 😀 A system that discovers work from GitHub issues, isolates it in a worktree, delegates implementation and independent verification to separate agents, and acts through external tools. 
+Небольшой учебный репозиторий для показа цикла: **Orca или пользователь выбирает задачу → OMP создаёт изолированный worktree → Maker реализует и коммитит изменение → независимый Checker подтверждает конкретный commit → OMP возвращает проверенную ветку**.
 
-The maker and checker are explicit, sequential subagents – keeping them separate enforces independent validation.
+Демо работает только offline: GitHub, PR и закрытие issue не входят в обязанность общего цикла.
 
-## Prerequisites
+## Требования
 
-- **Oh My Pi** (`omp`) – the agent harness (install: `npm install -g @ohmy-pi/cli`)
-- **Node.js** >= 18, **npm**
-- **Git** (worktree support)
-- **GitHub personal access token** with `repo` and `issues` scopes (only for live mode)
+- Node.js 18+
+- npm
+- Git с поддержкой worktree
+- Oh My Pi (`omp`)
 
-## Run modes
-
-### Demo mode (no GitHub credentials needed)
-
-```
-DEMO_MODE=true ./scripts/loop-demo.sh
-```
-
-Reads from `fixtures/demo-issues.json`. Writes all state and simulated PR/issue actions to `state/loop-state.md`. No network calls.
-
-### Live mode (requires GitHub token)
-
-```
-GITHUB_PERSONAL_ACCESS_TOKEN=ghp_xxx ./scripts/loop-demo.sh
-```
-
-Discovers open issues with label `loop-demo`, processes one per run, creates a PR, and closes the issue.
-
-## What happens in one loop cycle
-
-1. **Discover** – finds the first open issue (label `loop-demo`) in `fixtures/demo-issues.json` (demo mode) or via GitHub API (live mode).
-2. **Isolate** – creates a git worktree with a feature branch `fix/<issue-key>`.
-3. **Delegate (maker)** – spawns a maker subagent that reads the issue, implements the fix in the worktree, runs `npm test` and `npm run build`.
-4. **Verify (checker)** – spawns a checker subagent that runs `scripts/validate-fix.sh` – a deterministic script that checks tests, build, implementation correctness, and the issue's acceptance criterion.
-5. **Act** – if validation passes: creates a PR and closes the issue (live) or records the simulated action (demo). If validation fails: records the failure reason and cleans up.
-
-## Verification
-
-### Automated pre-flight
+## Один раз: установить общий пакет
 
 ```bash
-cd demo-app && npm test    # must fail (expected -1 got 5)
-cat .omp/mcp.json           # must contain github MCP entry
-ls .omp/AGENTS.md .omp/agents/maker.md .omp/agents/checker.md .omp/skills/loop-demo/SKILL.md scripts/validate-fix.sh
+./engineering-loop/scripts/install.sh
 ```
 
-### End-to-end (demo mode)
+Пакет устанавливает в `~/.omp/agent/`:
+
+- skill `engineering-loop`;
+- роли `loop-maker` и `loop-checker`;
+- custom tool `loop_validate`;
+- CLI `loopctl`.
+
+Повторная установка той же версии не меняет файлы. Для обновления с резервной копией пользовательских файлов используйте `--force`.
+
+## Запуск учебного сценария
 
 ```bash
 DEMO_MODE=true ./scripts/loop-demo.sh
-less state/loop-state.md     # should show DEMO-1 under ## Completed
-ls ../le-demo-2-wt-DEMO-1/   # should not exist (worktree cleaned up)
 ```
 
-### End-to-end (live mode)
+Скрипт нормализует `fixtures/demo-issues.json` в task JSON и передаёт его `/skill:engineering-loop`. Перед запуском убедитесь, что `fix/DEMO-1` не существует: успешный run намеренно сохраняет проверенную ветку.
 
-1. Create a GitHub issue in `epro/le-demo-2` titled "Fix add() returning subtraction result" with label `loop-demo`.
-2. Run `GITHUB_PERSONAL_ACCESS_TOKEN=ghp_xxx ./scripts/loop-demo.sh`.
-3. Check: the issue is closed, a PR exists from `fix/<issue-numbering>` to `main`.
+## Что происходит
 
-## How to reset
+1. `loopctl init` фиксирует `HEAD` как `baseCommit`, проверяет adapter и создаёт worktree с веткой `fix/DEMO-1`.
+2. `scripts/loop-prepare.sh` запускает `npm ci` только внутри worktree.
+3. Maker меняет разрешённый файл, выполняет тесты и создаёт candidate commit.
+4. `loopctl candidate` отклоняет грязный worktree и изменения защищённых adapter-файлов.
+5. Checker имеет только `read` и `loop_validate`. Tool запускает validator, извлечённый из `baseCommit`, а не файл из worktree Maker-а.
+6. `scripts/loop-validate.sh` проверяет `npm test -- --run`, `npm run build` и acceptance criterion.
+7. После token-bound Checker attestation `loopctl finalize` удаляет чистый worktree и сохраняет ветку на проверенном SHA.
 
-```bash
-rm -rf ../le-demo-2-wt-*
-git branch -D fix/DEMO-1 2>/dev/null || true
-git worktree prune
-rm -f state/loop-state.md
-```
+## Адаптер репозитория
 
-```
+```text
 .omp/
-  AGENTS.md                           – project conventions for all agents
-  mcp.json                            – MCP server: GitHub (issues + PRs)
-  mcp.json.template                   – template for token injection
-  agents/maker.md                     – maker subagent definition
-  agents/checker.md                   – checker subagent definition
-  skills/loop-demo/SKILL.md           – orchestrator logic + shared conventions
-demo-app/
-  src/calculator.ts                   – target: buggy add() [a - b instead of a + b]
-  tests/calculator.test.ts            – failing test: add(2,3) === 5
-  package.json, tsconfig.json, .gitignore, package-lock.json
+  AGENTS.md                 правила проекта для ролей
+  engineering-loop.json     версия контракта, branch prefix, prepare/validate
 scripts/
-  loop-demo.sh                        – entry point (env, validation, omp launch)
-  validate-fix.sh                     – deterministic validation program (PASS/FAIL)
-fixtures/
-  demo-issues.json                    – stub issues for DEMO_MODE=true
-state/
-  loop-state.md                       – orchestrator records progress here
+  loop-prepare.sh           подготовка изолированного worktree
+  loop-validate.sh          trusted PASS/FAIL validator
+engineering-loop/
+  skills/                   общий OMP skill и CLI
+  agents/                   общие роли Maker и Checker
+  tools/                    custom tool для Checker
+  schemas/                  контракты adapter и task JSON
+fixtures/demo-issues.json   offline входная задача
 ```
 
+## Локальные проверки
 
-## Architecture
-
-The loop is orchestrator-driven: one agent (the orchestrator) runs the full cycle by spawning subagents for maker and checker. The maker and checker never see each other's work – they run as independent subagents with only the orchestrator between them.
-
-```
-Orchestrator → discover issue → create worktree
-    ├─ spawn Maker (implements fix, runs tests)
-    └─ wait
-    ├─ spawn Checker (runs validation script independently)
-    └─ wait
-    ├─ PASS → create PR, close issue, update state
-    └─ FAIL → record failure, remove branch, update state
+```bash
+node --test engineering-loop/tests/loopctl.test.mjs
+cd demo-app && npm test -- --run
+cd demo-app && npm run build
 ```
 
-The `scripts/validate-fix.sh` script is the single source of truth for validation rules. The checker never invents rules – it runs the script and reports the output verbatim.
+До цикла последний `npm test` **должен падать**: в `calculator.ts` намеренно сохранена ошибка. После успешного candidate run тесты проходят внутри worktree, а `main` остаётся учебной исходной точкой.
+
+## Сброс после демонстрации
+
+```bash
+git branch -D fix/DEMO-1
+git worktree prune
+rm -rf .omp/runtime/engineering-loop
+```
+
+Удаляйте branch только если сохранённый проверенный результат больше не нужен.

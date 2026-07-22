@@ -6,7 +6,7 @@ TASK_FILE="$2"
 FAILURES=()
 
 cd "$WORKTREE/demo-app"
-if ! npm test -- --run; then
+if ! npm test -- --run --cache=false; then
   FAILURES+=("TEST_FAILURE: npm test exited non-zero")
 fi
 if ! npm run build; then
