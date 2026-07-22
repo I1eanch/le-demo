@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "projectRoot": ".",
+  "branchPrefix": "fix/",
+  "prepare": "scripts/loop-prepare.sh",
+  "validate": "scripts/loop-validate.sh",
+  "protectedPaths": [
+    ".omp/engineering-loop.json",
+    "scripts/loop-prepare.sh",
+    "scripts/loop-validate.sh"
+  ],
+  "finalAction": "report"
+}

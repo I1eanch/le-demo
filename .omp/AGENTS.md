@@ -6,7 +6,8 @@ These conventions apply to every agent (maker, checker, orchestrator) in the loo
 `demo-app/` (relative to the repo root).
 
 ## Package manager
-`npm`. All package operations use `npm install`, `npm test`, `npm run build`.
+
+`npm`. Dependency installation uses `npm ci`; tests use `npm test`; typechecking uses `npm run build`.
 
 ## Test command
 ```bash
@@ -26,21 +27,21 @@ Runs `tsc --noEmit`.
 ## PR title format
 `[<issue-number>] <issue title>` — e.g. `[1] Fix add() returning subtraction result`.
 
-## State file location
-`state/loop-state.md` — the orchestrator reads and writes the loop's progress.
+## Runtime state
+`.omp/runtime/engineering-loop/` holds per-run task, trusted scripts, evidence and diagnostics.
 
 ## Validation script
-`scripts/validate-fix.sh` — the checker runs this to determine PASS/FAIL. It tests:
+`scripts/loop-validate.sh` is extracted from the base commit and executed only through `loop_validate`. It tests:
 1. `npm test` passes
 2. `npm run build` passes
-3. The acceptance criterion from the issue is satisfied
+3. The acceptance criterion from the task JSON is satisfied
 
 ## Maker requirements
 Before reporting completion, the maker MUST run both:
-- `npm test` (with `--run`)
+- `npm test -- --run`
 - `npm run build`
 
-Report the results of both commands verbatim.
+The maker MUST commit the completed change and report its SHA, changed paths and command output.
 
 ## Checker rules
-The checker MUST NOT invent rules beyond those in `scripts/validate-fix.sh`. Run the script and report its output verbatim.
+The checker MUST call `loop_validate` with the supplied run token and report its output verbatim. The Checker MUST NOT invent rules, edit files or use a shell.

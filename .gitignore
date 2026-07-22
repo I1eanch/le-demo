@@ -3,6 +3,7 @@
 
 # Generated at runtime by scripts/loop-demo.sh
 .omp/mcp.json
+.omp/runtime/
 
 # Worktree remnants
 le-demo-2-wt-*/
