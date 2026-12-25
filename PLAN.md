@@ -172,3 +172,13 @@ Runtime-state хранится в игнорируемом `.omp/runtime/enginee
 - `git check-ignore pubspec.lock` не считает файл игнорируемым, а `git ls-files --error-unmatch pubspec.lock` успешно его находит.
 - Trusted validator успешно выполняет `flutter pub get --enforce-lockfile`, `flutter analyze` и `flutter test`.
 - `allowedPaths` ограничен `.gitignore` и `pubspec.lock`.
+
+
+## Outcome
+
+- Общий package, demo adapter, trusted custom tool и hardened lifecycle реализованы и проверены.
+- WellSpring adapter-bootstrap прошёл Standards/Spec review и объединён через PR #2 (`335b1a8`).
+- `flutter test` на WellSpring baseline: 18 tests passed.
+- `flutter analyze` на WellSpring baseline: exit 1, 298 существующих warning/info.
+- В соответствии с baseline gate pilot issue не создана и Orca → OMP pilot не запущен:
+  строгие правила Checker не ослаблены.

@@ -11,6 +11,23 @@
     "prepare": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+\\.sh$" },
     "validate": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+\\.sh$" },
     "protectedPaths": { "type": "array", "minItems": 3, "items": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$" }, "uniqueItems": true },
-    "finalAction": { "const": "report" }
-  }
+    "finalAction": { "enum": ["report", "pull-request"] },
+    "pullRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "remote", "baseBranch"],
+      "properties": {
+        "provider": { "const": "github" },
+        "remote": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+        "baseBranch": { "type": "string", "pattern": "^(?!.*(?:\\.\\.|//|@\\{))(?!.*[./]$)(?!@$)[A-Za-z0-9][A-Za-z0-9._/-]*$" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "finalAction": { "const": "pull-request" } }, "required": ["finalAction"] },
+      "then": { "required": ["pullRequest"] },
+      "else": { "not": { "required": ["pullRequest"] } }
+    }
+  ]
 }
